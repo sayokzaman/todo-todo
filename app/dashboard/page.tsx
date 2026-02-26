@@ -1,12 +1,43 @@
-import { authOptions } from '@/lib/auth'
+"use server"
+
 import { getServerSession } from 'next-auth'
-import React from 'react'
+import { authOptions } from '@/lib/auth'
+import { connectDB } from '@/lib/mongodb'
+import Todo from '@/models/Todo'
+import TodoList from './todo-list'
+import { Todo as TodoType } from '@/types/todo'
 
-const Dashboard = async () => {
+export default async function DashboardPage() {
     const session = await getServerSession(authOptions)
-    const user = session?.user
 
-    return <div>{user ? <h1 className='text-2xl font-bold'>Welcome, {user?.name}</h1> : <h1>Error fetching user</h1>}</div>
+    if (!session) {
+        return null
+    }
+
+    await connectDB()
+
+    const todos: TodoType[] = await Todo.find({
+        userId: session.user.id,
+        deleted: false
+    })
+        .sort({ createdAt: -1 })
+        .lean()
+
+    const serializedTodos: TodoType[] = todos.map(todo => ({
+        _id: todo._id.toString(),
+        title: todo.title,
+        completed: todo.completed,
+        userId: todo.userId?.toString(),
+        deleted: todo.deleted,
+        createdAt: todo.createdAt ? new Date(todo.createdAt).toISOString() : null,
+        updatedAt: todo.updatedAt ? new Date(todo.updatedAt).toISOString() : null
+    }))
+
+    return (
+        <div className='max-w-2xl mx-auto mt-10'>
+            <h1 className='text-2xl font-bold mb-6'>Your Todos</h1>
+
+            <TodoList initialTodos={serializedTodos} />
+        </div>
+    )
 }
-
-export default Dashboard
