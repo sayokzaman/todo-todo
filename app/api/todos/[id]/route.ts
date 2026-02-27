@@ -12,6 +12,32 @@ type RouteContext = {
     }>
 }
 
+const serializeTodo = (todo: {
+    _id: { toString: () => string }
+    title: string
+    content?: string
+    visibility?: 'public' | 'private'
+    completed: boolean
+    completionVersion?: number
+    dueDate?: Date | string | null
+    userId?: { toString: () => string }
+    deleted?: boolean
+    createdAt?: Date | string | null
+    updatedAt?: Date | string | null
+}) => ({
+    _id: todo._id.toString(),
+    title: todo.title,
+    content: todo.content ?? '',
+    visibility: todo.visibility ?? 'private',
+    completed: todo.completed,
+    completionVersion: todo.completionVersion ?? 0,
+    dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
+    userId: todo.userId?.toString(),
+    deleted: todo.deleted,
+    createdAt: todo.createdAt ? new Date(todo.createdAt).toISOString() : null,
+    updatedAt: todo.updatedAt ? new Date(todo.updatedAt).toISOString() : null
+})
+
 export async function DELETE(_: Request, context: RouteContext) {
     const session = await getServerSession(authOptions)
     if (!session) {
@@ -47,4 +73,41 @@ export async function DELETE(_: Request, context: RouteContext) {
     }
 
     return NextResponse.json({ success: true })
+}
+
+export async function PATCH(_: Request, context: RouteContext) {
+    const session = await getServerSession(authOptions)
+    if (!session) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { id } = await context.params
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return NextResponse.json({ success: false, error: 'Invalid todo id' }, { status: 400 })
+    }
+
+    await connectDB()
+
+    const restoredTodo = await Todo.findOneAndUpdate(
+        {
+            _id: id,
+            userId: session.user.id,
+            deleted: true
+        },
+        {
+            $set: {
+                deleted: false
+            }
+        },
+        {
+            new: true
+        }
+    ).lean()
+
+    if (!restoredTodo) {
+        return NextResponse.json({ success: false, error: 'Todo not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ success: true, todo: serializeTodo(restoredTodo) })
 }

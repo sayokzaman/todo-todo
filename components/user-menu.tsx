@@ -24,7 +24,7 @@ const UserMenu = async () => {
                 </PopoverHeader>
 
                 <div className='pt-2 px-1'>
-                    <Link href='/profile'>
+                    <Link href={`/users/${session?.user?.id}`}>
                         <Button variant='ghost' className='w-full justify-start px-2'>
                             <SmileIcon className='h-4 w-4' />
                             View Profile

@@ -38,8 +38,11 @@ export default async function DashboardPage() {
     }))
 
     return (
-        <div className='mx-auto max-w-2xl'>
-            <h1 className='mb-6 text-2xl font-bold'>Your Todos</h1>
+        <div className='mx-auto max-w-5xl space-y-4'>
+            <div>
+                <h1 className='text-2xl font-bold text-center'>My Todos</h1>
+                <p className='text-center text-sm mt-2 text-muted-foreground'>Organize your tasks and stay on top of your to-do list.</p>
+            </div>
 
             <TodoList initialTodos={serializedTodos} />
         </div>

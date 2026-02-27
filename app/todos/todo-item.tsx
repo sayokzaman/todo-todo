@@ -5,11 +5,13 @@ import type { Todo } from '@/types/todo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { Trash2Icon, GlobeIcon, LockIcon, CalendarIcon, CheckCircle2, EllipsisVerticalIcon } from 'lucide-react'
+import { Trash2Icon, GlobeIcon, LockIcon, CalendarIcon, CheckCircle2, EllipsisVerticalIcon, RotateCcwIcon } from 'lucide-react'
 import { differenceInCalendarDays, format, startOfDay } from 'date-fns'
 import { updateTodoCompletion } from '@/app/actions/todo'
 import { toast } from 'sonner'
 import { Spinner } from '@/components/ui/spinner'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 
 const MIN_PENDING_MS = 300
 
@@ -22,6 +24,7 @@ type TodoItemProps = {
 export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: TodoItemProps) {
     const [isPending, startTransition] = useTransition()
     const localCompleted = todo.completed
+    const isDeleted = Boolean(todo.deleted)
 
     const dateDisplay = todo.updatedAt ? format(new Date(todo.updatedAt), 'MMM dd, h:mm a') : 'Recent'
     const dueDate = todo.dueDate ? new Date(todo.dueDate) : null
@@ -60,6 +63,10 @@ export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: To
     })()
 
     const handleCompletionChange = (checked: boolean) => {
+        if (isDeleted) {
+            return
+        }
+
         const nextMutationVersion = Math.max((todo.completionVersion ?? 0) + 1, Date.now())
 
         onTodoUpdated({
@@ -82,29 +89,96 @@ export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: To
         })
     }
 
+    const handleRestore = () => {
+        if (!isDeleted) {
+            return
+        }
+
+        startTransition(async () => {
+            const response = await fetch(`/api/todos/${todo._id}`, {
+                method: 'PATCH'
+            })
+
+            if (!response.ok) {
+                toast.error('Failed to restore todo')
+                return
+            }
+
+            const payload: { success: boolean; todo?: Todo } = await response.json()
+
+            if (!payload.success || !payload.todo) {
+                toast.error('Failed to restore todo')
+                return
+            }
+
+            onTodoUpdated(payload.todo)
+            toast.success('Todo restored')
+        })
+    }
+
     return (
-        <div className={cn('group relative flex flex-col gap-3 p-5 rounded-xl border bg-card text-card-foreground shadow-sm transition-all hover:shadow-md', (todo.pending || isPending) && 'opacity-60 grayscale-[0.5]', localCompleted && 'bg-muted/20')}>
-            <div>
+        <Card className={cn('group relative flex flex-col gap-2 pb-4', (todo.pending || isPending) && 'opacity-60 grayscale-[0.5]', localCompleted && 'bg-muted/20', isDeleted && 'border-dashed')}>
+            <CardHeader>
                 <div className='flex items-start gap-3'>
                     <div className='relative flex items-center justify-center mt-1'>
-                        <input type='checkbox' checked={localCompleted} onChange={event => handleCompletionChange(event.target.checked)} className='h-5 w-5 rounded-full border-2 border-primary accent-primary cursor-pointer transition-transform active:scale-90' />
+                        <input
+                            type='checkbox'
+                            checked={localCompleted}
+                            disabled={isDeleted || isPending}
+                            onChange={event => handleCompletionChange(event.target.checked)}
+                            className='h-5 w-5 rounded-full border-2 border-primary accent-primary cursor-pointer transition-transform active:scale-90 disabled:cursor-not-allowed disabled:opacity-50'
+                        />
                     </div>
 
-                    <div className='space-y-1 flex-1'>
-                        <h3 className={cn('font-semibold leading-none tracking-tight text-lg transition-all', localCompleted && 'text-muted-foreground line-through')}>{todo.title}</h3>
-                        <p className={cn('text-sm leading-relaxed text-muted-foreground line-clamp-3 whitespace-pre-wrap', localCompleted && 'opacity-60')}>{todo.content}</p>
+                    <div className='space-y-1 flex gap-2 items-start flex-1'>
+                        <div>
+                            <h3 className={cn('font-semibold leading-none tracking-tight text-lg transition-all', localCompleted && 'text-muted-foreground line-through')}>{todo.title}</h3>
+                            <p className={cn('text-sm leading-relaxed text-muted-foreground line-clamp-3 whitespace-pre-wrap', localCompleted && 'opacity-60')}>{todo.content}</p>
+                        </div>
+
+                        {todo.deleted && (
+                            <div className='flex items-center gap-2 pt-2'>
+                                <Badge variant='outline' className='text-destructive border-destructive'>
+                                    Deleted
+                                </Badge>
+                            </div>
+                        )}
                     </div>
                 </div>
 
-                <div>
-                    <Button variant='ghost' size='sm' className='absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-primary/10' onClick={() => setDeleteModalData(todo)}>
-                        <EllipsisVerticalIcon className='h-4 w-4' />
-                        <span className='sr-only'>Task options</span>
-                    </Button>
-                </div>
-            </div>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant='ghost' size='sm' className='absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-primary/20 rounded-full'>
+                            <EllipsisVerticalIcon className='h-4 w-4' />
+                            <span className='sr-only'>Task options</span>
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align='end' className='w-32 mt-1 px-1 py-2'>
+                        <PopoverHeader>
+                            <PopoverTitle className='px-1'>Actions</PopoverTitle>
+                            <PopoverDescription />
+                        </PopoverHeader>
 
-            <div className='flex items-center justify-between border-t pt-3 mt-1'>
+                        <div className='px-1'>
+                            {isDeleted ? (
+                                <Button variant='outline' className='w-full justify-start px-2' onClick={handleRestore} disabled={isPending}>
+                                    <RotateCcwIcon className='h-4 w-4' />
+                                    Restore
+                                    <span className='sr-only'>Task options</span>
+                                </Button>
+                            ) : (
+                                <Button variant='destructive' className='w-full justify-start px-2' onClick={() => setDeleteModalData(todo)} disabled={isPending}>
+                                    <Trash2Icon className='h-4 w-4' />
+                                    Delete
+                                    <span className='sr-only'>Task options</span>
+                                </Button>
+                            )}
+                        </div>
+                    </PopoverContent>
+                </Popover>
+            </CardHeader>
+
+            <CardContent className='flex items-center justify-between border-t pt-3 mt-1'>
                 <div className='flex gap-2 items-center'>
                     <span className='text-sm text-muted-foreground'>Tags:</span>
 
@@ -145,11 +219,18 @@ export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: To
                     </div>
                 </div>
 
-                <Button variant='ghost' size='sm' className='h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors' onClick={() => setDeleteModalData(todo)}>
-                    <Trash2Icon className='h-4 w-4' />
-                    <span className='sr-only'>Delete task</span>
-                </Button>
-            </div>
-        </div>
+                {isDeleted ? (
+                    <Button variant='ghost' size='sm' className='h-8 px-3 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors' onClick={handleRestore} disabled={isPending}>
+                        <RotateCcwIcon className='h-4 w-4 mr-1' />
+                        Restore
+                    </Button>
+                ) : (
+                    <Button variant='ghost' size='sm' className='h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors' onClick={() => setDeleteModalData(todo)} disabled={isPending}>
+                        <Trash2Icon className='h-4 w-4' />
+                        <span className='sr-only'>Delete task</span>
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
     )
 }
