@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { connectDB } from '@/lib/mongodb'
 import Todo from '@/models/Todo'
+import { logActivity } from '@/lib/audit-log'
 
 type RouteContext = {
     params: Promise<{
@@ -74,6 +75,23 @@ export async function DELETE(_: Request, context: RouteContext) {
         return NextResponse.json({ success: false, error: 'Todo not found' }, { status: 404 })
     }
 
+    await logActivity({
+        userId: session.user.id,
+        action: 'Delete',
+        tone: 'negative',
+        entityType: 'todo',
+        entityId: deletedTodo._id.toString(),
+        metadata: {
+            changes: [
+                {
+                    field: 'deleted',
+                    previous: false,
+                    next: true
+                }
+            ]
+        }
+    })
+
     return NextResponse.json({ success: true })
 }
 
@@ -110,6 +128,23 @@ export async function PATCH(_: Request, context: RouteContext) {
     if (!restoredTodo) {
         return NextResponse.json({ success: false, error: 'Todo not found' }, { status: 404 })
     }
+
+    await logActivity({
+        userId: session.user.id,
+        action: 'Restore',
+        tone: 'positive',
+        entityType: 'todo',
+        entityId: restoredTodo._id.toString(),
+        metadata: {
+            changes: [
+                {
+                    field: 'deleted',
+                    previous: true,
+                    next: false
+                }
+            ]
+        }
+    })
 
     return NextResponse.json({ success: true, todo: serializeTodo(restoredTodo) })
 }

@@ -16,7 +16,7 @@ export default function HeaderNav() {
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Link className='hover:text-primary transition-colors' href='/dashboard'>
-                            <Button variant='ghost' size='icon' className={cn('bg-background', pathname === '/dashboard' && 'bg-primary/10 text-primary')}>
+                            <Button variant='ghost' size='icon' className={cn('bg-background dark:hover:bg-muted-foreground/10 hover:bg-muted-foreground/20', pathname === '/dashboard' && 'bg-primary text-secondary')}>
                                 <HomeIcon className='h-4 w-4' />
                             </Button>
                         </Link>
@@ -29,7 +29,7 @@ export default function HeaderNav() {
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Link className='hover:text-primary transition-colors' href='/todos'>
-                            <Button variant='ghost' size='icon' className={cn('bg-background', pathname.startsWith('/todos') && 'bg-primary text-secondary')}>
+                            <Button variant='ghost' size='icon' className={cn('bg-background dark:hover:bg-muted-foreground/10 hover:bg-muted-foreground/20', pathname.startsWith('/todos') && 'bg-primary text-secondary')}>
                                 <NotebookPenIcon className='h-4 w-4' />
                             </Button>
                         </Link>
@@ -42,7 +42,7 @@ export default function HeaderNav() {
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Link className='hover:text-primary transition-colors' href='/users'>
-                            <Button variant='ghost' size='icon' className={cn('bg-background', pathname.startsWith('/users') && 'bg-primary/10 text-primary')}>
+                            <Button variant='ghost' size='icon' className={cn('bg-background dark:hover:bg-muted-foreground/10 hover:bg-muted-foreground/20', pathname.startsWith('/users') && 'bg-primary text-secondary')}>
                                 <UsersIcon className='h-4 w-4' />
                             </Button>
                         </Link>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ModeToggle } from '@/components/mode-toggle'
 import UserMenu from '@/components/user-menu'
 import HeaderNav from '@/components/header-nav'
+import ActivityLogSheet from '@/components/activity-log-sheet'
 
 export default function Header() {
     return (
@@ -14,6 +15,8 @@ export default function Header() {
                 <HeaderNav />
 
                 <div className='flex items-center gap-2'>
+                    <ActivityLogSheet />
+
                     <ModeToggle />
 
                     <UserMenu />

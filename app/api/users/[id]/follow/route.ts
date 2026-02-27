@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { connectDB } from '@/lib/mongodb'
 import User from '@/models/User'
+import { logActivity } from '@/lib/audit-log'
 
 type RouteContext = {
     params: Promise<{
@@ -35,8 +36,28 @@ export async function POST(_: Request, context: RouteContext) {
         return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
     }
 
+    const sourceUser = await User.findById(session.user.id).select('following').lean<{ following?: mongoose.Types.ObjectId[] }>()
+    const wasFollowing = Array.isArray(sourceUser?.following) ? sourceUser.following.some(followingId => followingId.toString() === id) : false
+
     await User.updateOne({ _id: session.user.id }, { $addToSet: { following: id } })
     await User.updateOne({ _id: id }, { $addToSet: { followers: session.user.id } })
+
+    await logActivity({
+        userId: session.user.id,
+        action: 'Follow',
+        tone: 'positive',
+        entityType: 'user',
+        entityId: id,
+        metadata: {
+            changes: [
+                {
+                    field: 'following',
+                    previous: wasFollowing,
+                    next: true
+                }
+            ]
+        }
+    })
 
     const targetUser = await User.findById(id).select('followers').lean<{ followers?: mongoose.Types.ObjectId[] }>()
     const followersCount = Array.isArray(targetUser?.followers) ? targetUser.followers.length : 0
@@ -62,8 +83,28 @@ export async function DELETE(_: Request, context: RouteContext) {
 
     await connectDB()
 
+    const sourceUser = await User.findById(session.user.id).select('following').lean<{ following?: mongoose.Types.ObjectId[] }>()
+    const wasFollowing = Array.isArray(sourceUser?.following) ? sourceUser.following.some(followingId => followingId.toString() === id) : false
+
     await User.updateOne({ _id: session.user.id }, { $pull: { following: id } })
     await User.updateOne({ _id: id }, { $pull: { followers: session.user.id } })
+
+    await logActivity({
+        userId: session.user.id,
+        action: 'Unfollow',
+        tone: 'negative',
+        entityType: 'user',
+        entityId: id,
+        metadata: {
+            changes: [
+                {
+                    field: 'following',
+                    previous: wasFollowing,
+                    next: false
+                }
+            ]
+        }
+    })
 
     const targetUser = await User.findById(id).select('followers').lean<{ followers?: mongoose.Types.ObjectId[] }>()
     const followersCount = Array.isArray(targetUser?.followers) ? targetUser.followers.length : 0

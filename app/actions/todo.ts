@@ -6,6 +6,7 @@ import Todo from '@/models/Todo'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import mongoose from 'mongoose'
+import { logActivity } from '@/lib/audit-log'
 
 const schema = z.object({
     title: z.string().trim().min(1, 'Title is required'),
@@ -68,6 +69,17 @@ export async function createTodo(_: Request | null, formData: FormData) {
         userId: session.user.id
     })
 
+    await logActivity({
+        userId: session.user.id,
+        action: 'Created',
+        tone: 'positive',
+        entityType: 'todo',
+        entityId: todo._id.toString(),
+        metadata: {
+            title: todo.title
+        }
+    })
+
     return {
         success: true,
         todo: {
@@ -107,6 +119,8 @@ export async function updateTodoCompletion(todoId: string, completed: boolean, m
 
     await connectDB()
 
+    const previousTodo = await Todo.findOne({ _id: parsed.data.todoId, userId: session.user.id, deleted: false }).select('completed').lean<{ completed?: boolean }>()
+
     const updatedTodo = await Todo.findOneAndUpdate(
         {
             _id: parsed.data.todoId,
@@ -124,6 +138,23 @@ export async function updateTodoCompletion(todoId: string, completed: boolean, m
     ).lean()
 
     if (updatedTodo) {
+        await logActivity({
+            userId: session.user.id,
+            action: parsed.data.completed ? 'Marked complete' : 'Marked pending',
+            tone: parsed.data.completed ? 'positive' : 'negative',
+            entityType: 'todo',
+            entityId: updatedTodo._id.toString(),
+            metadata: {
+                changes: [
+                    {
+                        field: 'completed',
+                        previous: Boolean(previousTodo?.completed),
+                        next: parsed.data.completed
+                    }
+                ]
+            }
+        })
+
         return {
             success: true,
             stale: false,
@@ -190,6 +221,8 @@ export async function updateTodoFavorite(todoId: string, favorite: boolean) {
 
     await connectDB()
 
+    const previousTodo = await Todo.findOne({ _id: parsed.data.todoId, userId: session.user.id, deleted: false }).select('favorite').lean<{ favorite?: boolean }>()
+
     const updatedTodo = await Todo.findOneAndUpdate(
         {
             _id: parsed.data.todoId,
@@ -207,6 +240,23 @@ export async function updateTodoFavorite(todoId: string, favorite: boolean) {
     if (!updatedTodo) {
         return { success: false, error: 'Todo not found' }
     }
+
+    await logActivity({
+        userId: session.user.id,
+        action: parsed.data.favorite ? 'Marked favorite' : 'Marked unfavorite',
+        tone: parsed.data.favorite ? 'positive' : 'negative',
+        entityType: 'todo',
+        entityId: updatedTodo._id.toString(),
+        metadata: {
+            changes: [
+                {
+                    field: 'favorite',
+                    previous: Boolean(previousTodo?.favorite),
+                    next: parsed.data.favorite
+                }
+            ]
+        }
+    })
 
     return {
         success: true,
