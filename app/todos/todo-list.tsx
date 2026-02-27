@@ -19,9 +19,10 @@ const DEFAULT_FILTERS: TodoFilters = {
 
 type TodoListProps = {
     initialTodos: Todo[]
+    autoOpenCreate?: boolean
 }
 
-export default function TodoList({ initialTodos }: TodoListProps) {
+export default function TodoList({ initialTodos, autoOpenCreate = false }: TodoListProps) {
     const [todos, setTodos] = useState(initialTodos)
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -204,7 +205,7 @@ export default function TodoList({ initialTodos }: TodoListProps) {
             <div className='flex gap-4'>
                 <SearchBar value={searchQuery} onChange={setSearchQuery} isSearching={isSearching} filters={filters} onFiltersChange={setFilters} hasActiveFilters={hasActiveFilters} activeFilterCount={activeFilterCount} onClearFilters={() => setFilters(DEFAULT_FILTERS)} />
 
-                <CreateTodoForm addOptimisticTodo={addOptimisticTodo} setTodos={setTodos} />
+                <CreateTodoForm addOptimisticTodo={addOptimisticTodo} setTodos={setTodos} autoOpen={autoOpenCreate} />
             </div>
 
             {displayedTodos.map(todo => (

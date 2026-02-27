@@ -7,7 +7,13 @@ import Todo from '@/models/Todo'
 import TodoList from './todo-list'
 import { Todo as TodoType } from '@/types/todo'
 
-export default async function DashboardPage() {
+type TodosPageProps = {
+    searchParams?: Promise<{
+        create?: string
+    }>
+}
+
+export default async function TodosPage({ searchParams }: TodosPageProps) {
     const session = await getServerSession(authOptions)
 
     if (!session) {
@@ -37,6 +43,9 @@ export default async function DashboardPage() {
         updatedAt: todo.updatedAt ? new Date(todo.updatedAt).toISOString() : null
     }))
 
+    const resolvedSearchParams = await searchParams
+    const autoOpenCreate = resolvedSearchParams?.create === '1'
+
     return (
         <div className='mx-auto max-w-5xl space-y-4'>
             <div>
@@ -44,7 +53,7 @@ export default async function DashboardPage() {
                 <p className='text-center text-sm mt-2 text-muted-foreground'>Organize your tasks and stay on top of your to-do list.</p>
             </div>
 
-            <TodoList initialTodos={serializedTodos} />
+            <TodoList initialTodos={serializedTodos} autoOpenCreate={autoOpenCreate} />
         </div>
     )
 }

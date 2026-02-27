@@ -19,10 +19,11 @@ import { cn } from '@/lib/utils'
 type CreateTodoFormProps = {
     addOptimisticTodo: (todo: Todo) => void
     setTodos: React.Dispatch<React.SetStateAction<Todo[]>>
+    autoOpen?: boolean
 }
 
-export default function CreateTodoForm({ addOptimisticTodo, setTodos }: CreateTodoFormProps) {
-    const [open, setOpen] = useState(false)
+export default function CreateTodoForm({ addOptimisticTodo, setTodos, autoOpen = false }: CreateTodoFormProps) {
+    const [open, setOpen] = useState(autoOpen)
     const [title, setTitle] = useState('')
     const [content, setContent] = useState('')
     const [visibility, setVisibility] = useState<'private' | 'public'>('private')

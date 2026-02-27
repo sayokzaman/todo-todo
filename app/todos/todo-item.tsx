@@ -210,7 +210,7 @@ export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: To
                             )
                         )}
 
-                        {dueDateStatus && (
+                        {!localCompleted && dueDateStatus && (
                             <Badge variant={dueDateStatus.variant} className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
                                 <span className='size-2 rounded-full bg-destructive' />
                                 <span>{dueDateStatus.label}</span>
