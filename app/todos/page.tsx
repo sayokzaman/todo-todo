@@ -1,0 +1,47 @@
+'use server'
+
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { connectDB } from '@/lib/mongodb'
+import Todo from '@/models/Todo'
+import TodoList from './todo-list'
+import { Todo as TodoType } from '@/types/todo'
+
+export default async function DashboardPage() {
+    const session = await getServerSession(authOptions)
+
+    if (!session) {
+        return null
+    }
+
+    await connectDB()
+
+    const todos: TodoType[] = await Todo.find({
+        userId: session.user.id,
+        deleted: false
+    })
+        .sort({ createdAt: -1 })
+        .lean()
+
+    const serializedTodos: TodoType[] = todos.map(todo => ({
+        _id: todo._id.toString(),
+        title: todo.title,
+        content: todo.content ?? '',
+        visibility: todo.visibility ?? 'private',
+        completed: todo.completed,
+        completionVersion: todo.completionVersion ?? 0,
+        dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
+        userId: todo.userId?.toString(),
+        deleted: todo.deleted,
+        createdAt: todo.createdAt ? new Date(todo.createdAt).toISOString() : null,
+        updatedAt: todo.updatedAt ? new Date(todo.updatedAt).toISOString() : null
+    }))
+
+    return (
+        <div className='mx-auto max-w-2xl'>
+            <h1 className='mb-6 text-2xl font-bold'>Your Todos</h1>
+
+            <TodoList initialTodos={serializedTodos} />
+        </div>
+    )
+}

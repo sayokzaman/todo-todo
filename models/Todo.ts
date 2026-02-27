@@ -1,28 +1,50 @@
-import mongoose from "mongoose"
+import mongoose from 'mongoose'
 
 const TodoSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-      required: true,
+    {
+        title: {
+            type: String,
+            required: true
+        },
+        content: {
+            type: String,
+            required: true,
+            default: ''
+        },
+        visibility: {
+            type: String,
+            enum: ['private', 'public'],
+            default: 'private',
+            required: true
+        },
+        completed: {
+            type: Boolean,
+            default: false
+        },
+        completionVersion: {
+            type: Number,
+            default: 0
+        },
+        dueDate: {
+            type: Date,
+            default: null
+        },
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+            index: true
+        },
+        deleted: {
+            type: Boolean,
+            default: false
+        }
     },
-    completed: {
-      type: Boolean,
-      default: false,
-    },
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
-    deleted: {
-      type: Boolean,
-      default: false, // soft delete
-    },
-  },
-  { timestamps: true }
+    { timestamps: true }
 )
 
-export default mongoose.models.Todo ||
-  mongoose.model("Todo", TodoSchema)
+if (process.env.NODE_ENV !== 'production' && mongoose.models.Todo) {
+    mongoose.deleteModel('Todo')
+}
+
+export default mongoose.models.Todo || mongoose.model('Todo', TodoSchema)
