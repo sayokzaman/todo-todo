@@ -19,6 +19,7 @@ const serializeTodo = (todo: {
     visibility?: 'public' | 'private'
     completed: boolean
     completionVersion?: number
+    favorite?: boolean
     dueDate?: Date | string | null
     userId?: { toString: () => string }
     deleted?: boolean
@@ -31,6 +32,7 @@ const serializeTodo = (todo: {
     visibility: todo.visibility ?? 'private',
     completed: todo.completed,
     completionVersion: todo.completionVersion ?? 0,
+    favorite: Boolean(todo.favorite),
     dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
     userId: todo.userId?.toString(),
     deleted: todo.deleted,

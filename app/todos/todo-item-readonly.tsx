@@ -2,7 +2,7 @@ import type { Todo } from '@/types/todo'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { CalendarIcon, CheckCircle2, GlobeIcon, LockIcon } from 'lucide-react'
+import { CalendarIcon, CheckCircle2, GlobeIcon, LockIcon, StarIcon } from 'lucide-react'
 import { differenceInCalendarDays, format, startOfDay } from 'date-fns'
 
 type TodoItemReadonlyProps = {
@@ -49,7 +49,7 @@ export default function TodoItemReadonly({ todo }: TodoItemReadonlyProps) {
 
     return (
         <Card className={cn('relative flex flex-col gap-2 pb-4', todo.completed && 'bg-muted/20')}>
-            <CardHeader>
+            <CardHeader className='flex justify-between items-start'>
                 <div className='flex items-start gap-3'>
                     <div className='relative flex items-center justify-center mt-1'>
                         <input type='checkbox' checked={todo.completed} readOnly disabled className='h-5 w-5 rounded-full border-2 border-primary accent-primary cursor-not-allowed opacity-60' />
@@ -60,6 +60,8 @@ export default function TodoItemReadonly({ todo }: TodoItemReadonlyProps) {
                         <p className={cn('text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap', todo.completed && 'opacity-60')}>{todo.content}</p>
                     </div>
                 </div>
+
+                {todo.favorite && <StarIcon className='h-5 w-5 text-yellow-500 fill-yellow-500' />}
             </CardHeader>
 
             <CardContent className='flex items-center justify-between border-t pt-3 mt-1'>

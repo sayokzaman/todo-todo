@@ -5,9 +5,9 @@ import type { Todo } from '@/types/todo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { Trash2Icon, GlobeIcon, LockIcon, CalendarIcon, CheckCircle2, EllipsisVerticalIcon, RotateCcwIcon } from 'lucide-react'
+import { Trash2Icon, GlobeIcon, LockIcon, CalendarIcon, CheckCircle2, EllipsisVerticalIcon, RotateCcwIcon, StarIcon } from 'lucide-react'
 import { differenceInCalendarDays, format, startOfDay } from 'date-fns'
-import { updateTodoCompletion } from '@/app/actions/todo'
+import { updateTodoCompletion, updateTodoFavorite } from '@/app/actions/todo'
 import { toast } from 'sonner'
 import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -116,6 +116,34 @@ export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: To
         })
     }
 
+    const handleFavoriteToggle = () => {
+        if (isDeleted) {
+            return
+        }
+
+        const nextFavorite = !Boolean(todo.favorite)
+
+        onTodoUpdated({
+            ...todo,
+            favorite: nextFavorite
+        })
+
+        startTransition(async () => {
+            const result = await updateTodoFavorite(todo._id, nextFavorite)
+
+            if (!result.success || !result.todo) {
+                toast.error(result.error ?? 'Failed to update favorite status')
+                onTodoUpdated({
+                    ...todo,
+                    favorite: Boolean(todo.favorite)
+                })
+                return
+            }
+
+            onTodoUpdated(result.todo)
+        })
+    }
+
     return (
         <Card className={cn('group relative flex flex-col gap-2 pb-4', (todo.pending || isPending) && 'opacity-60 grayscale-[0.5]', localCompleted && 'bg-muted/20', isDeleted && 'border-dashed')}>
             <CardHeader>
@@ -219,17 +247,11 @@ export default function TodoItem({ todo, setDeleteModalData, onTodoUpdated }: To
                     </div>
                 </div>
 
-                {isDeleted ? (
-                    <Button variant='ghost' size='sm' className='h-8 px-3 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors' onClick={handleRestore} disabled={isPending}>
-                        <RotateCcwIcon className='h-4 w-4 mr-1' />
-                        Restore
-                    </Button>
-                ) : (
-                    <Button variant='ghost' size='sm' className='h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors' onClick={() => setDeleteModalData(todo)} disabled={isPending}>
-                        <Trash2Icon className='h-4 w-4' />
-                        <span className='sr-only'>Delete task</span>
-                    </Button>
-                )}
+                {/* Mark as favorite TODO */}
+                <Button variant='ghost' size='sm' onClick={handleFavoriteToggle} disabled={isDeleted || isPending} className='h-8 w-8 p-0 text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10 transition-colors disabled:opacity-50'>
+                    <StarIcon className={cn('h-4 w-4 transition-colors', todo.favorite && 'fill-yellow-500 text-yellow-500')} />
+                    <span className='sr-only'>{todo.favorite ? 'Remove from favorites' : 'Mark as favorite'}</span>
+                </Button>
             </CardContent>
         </Card>
     )

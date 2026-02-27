@@ -46,6 +46,13 @@ export default function DashboardContent({ todos }: DashboardContentProps) {
         return activeTodos
             .filter(todo => todo.dueDate && dateKey(new Date(todo.dueDate)) === selectedKey)
             .sort((a, b) => {
+                const aFavorite = Boolean(a.favorite)
+                const bFavorite = Boolean(b.favorite)
+
+                if (aFavorite !== bFavorite) {
+                    return aFavorite ? -1 : 1
+                }
+
                 const aDate = a.dueDate ? new Date(a.dueDate).getTime() : 0
                 const bDate = b.dueDate ? new Date(b.dueDate).getTime() : 0
                 return aDate - bDate
@@ -170,9 +177,11 @@ export default function DashboardContent({ todos }: DashboardContentProps) {
                             </Link>
                         </CardHeader>
 
-                        <CardContent className='space-y-3 w-full overflow-auto sm:max-h-80 sm:pr-2'>
+                        <CardContent className='space-y-3 w-full overflow-auto sm:max-h-80 sm:pr-2 h-full'>
                             {selectedDateTodos.length === 0 ? (
-                                <p className='text-sm text-muted-foreground'>No todos due on this day.</p>
+                                <div className='flex justify-center items-center h-full flex-1 border rounded-md border-dashed p-4'>
+                                    <p className='text-sm text-muted-foreground'>No todos due on this day.</p>
+                                </div>
                             ) : (
                                 <>
                                     {selectedDateTodos.map(todo => (

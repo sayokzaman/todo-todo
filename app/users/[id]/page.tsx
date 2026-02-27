@@ -47,8 +47,18 @@ export default async function UserShowPage({ params }: PageProps) {
         visibility: 'public',
         deleted: { $ne: true }
     })
-        .sort({ createdAt: -1 })
+        .sort({ favorite: -1, createdAt: -1 })
         .lean()) as TodoType[]
+
+    const serializedPublicTodos: TodoType[] = publicTodos.map(todo => ({
+        ...todo,
+        _id: todo._id.toString(),
+        userId: todo.userId?.toString(),
+        favorite: Boolean(todo.favorite),
+        dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
+        createdAt: todo.createdAt ? new Date(todo.createdAt).toISOString() : null,
+        updatedAt: todo.updatedAt ? new Date(todo.updatedAt).toISOString() : null
+    }))
 
     const displayName = user.name?.trim() || 'Unknown User'
     const fallbackInitial = displayName.charAt(0).toUpperCase() || 'U'
@@ -93,7 +103,7 @@ export default async function UserShowPage({ params }: PageProps) {
 
                                 <Badge className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
                                     <NotebookPenIcon className='h-3 w-3' />
-                                    Public Todos: <span>{publicTodos.length}</span>
+                                    Public Todos: <span>{serializedPublicTodos.length}</span>
                                 </Badge>
 
                                 <Badge variant='outline' className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
@@ -114,7 +124,7 @@ export default async function UserShowPage({ params }: PageProps) {
             <section className='space-y-3'>
                 <h2 className='text-lg font-semibold'>Public Todos</h2>
 
-                {publicTodos.length === 0 ? <p className='text-sm text-muted-foreground'>This user has no public todos yet.</p> : publicTodos.map(todo => <TodoItemReadonly key={todo._id} todo={todo} />)}
+                {serializedPublicTodos.length === 0 ? <p className='text-sm text-muted-foreground'>This user has no public todos yet.</p> : serializedPublicTodos.map(todo => <TodoItemReadonly key={todo._id} todo={todo} />)}
             </section>
         </div>
     )

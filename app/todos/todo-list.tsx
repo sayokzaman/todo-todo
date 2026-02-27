@@ -7,6 +7,7 @@ import type { Todo } from '@/types/todo'
 import DeleteTodoModal from '@/app/todos/delete-todo-modal'
 import SearchBar, { type TodoFilters } from '@/app/todos/search-bar'
 import { toast } from 'sonner'
+import { compareTodosByFavoriteAndCreatedAtDesc } from '@/lib/todo-sort'
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -116,7 +117,7 @@ export default function TodoList({ initialTodos, autoOpenCreate = false }: TodoL
 
     const [deleteModalData, setDeleteModalData] = useState<Todo | null>(null)
 
-    const displayedTodos = searchedTodos ?? optimisticTodos
+    const displayedTodos = [...(searchedTodos ?? optimisticTodos)].sort(compareTodosByFavoriteAndCreatedAtDesc)
 
     const mergeTodoUpdate = (todo: Todo, updatedTodo: Todo) => {
         if (todo._id !== updatedTodo._id) {

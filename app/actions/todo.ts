@@ -24,6 +24,11 @@ const toggleCompletionSchema = z.object({
     mutationVersion: z.number().int().nonnegative()
 })
 
+const toggleFavoriteSchema = z.object({
+    todoId: z.string().trim().min(1, 'Todo id is required'),
+    favorite: z.boolean()
+})
+
 export async function createTodo(_: Request | null, formData: FormData) {
     const session = await getServerSession(authOptions)
     if (!session) {
@@ -72,6 +77,7 @@ export async function createTodo(_: Request | null, formData: FormData) {
             visibility: todo.visibility ?? 'private',
             completed: todo.completed,
             completionVersion: todo.completionVersion ?? 0,
+            favorite: Boolean(todo.favorite),
             dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
             userId: todo.userId?.toString(),
             deleted: todo.deleted,
@@ -128,6 +134,7 @@ export async function updateTodoCompletion(todoId: string, completed: boolean, m
                 visibility: updatedTodo.visibility ?? 'private',
                 completed: updatedTodo.completed,
                 completionVersion: updatedTodo.completionVersion ?? 0,
+                favorite: Boolean(updatedTodo.favorite),
                 dueDate: updatedTodo.dueDate ? new Date(updatedTodo.dueDate).toISOString() : null,
                 userId: updatedTodo.userId?.toString(),
                 deleted: updatedTodo.deleted,
@@ -153,11 +160,69 @@ export async function updateTodoCompletion(todoId: string, completed: boolean, m
             visibility: currentTodo.visibility ?? 'private',
             completed: currentTodo.completed,
             completionVersion: currentTodo.completionVersion ?? 0,
+            favorite: Boolean(currentTodo.favorite),
             dueDate: currentTodo.dueDate ? new Date(currentTodo.dueDate).toISOString() : null,
             userId: currentTodo.userId?.toString(),
             deleted: currentTodo.deleted,
             createdAt: currentTodo.createdAt ? new Date(currentTodo.createdAt).toISOString() : null,
             updatedAt: currentTodo.updatedAt ? new Date(currentTodo.updatedAt).toISOString() : null
+        }
+    }
+}
+
+export async function updateTodoFavorite(todoId: string, favorite: boolean) {
+    const session = await getServerSession(authOptions)
+    if (!session) {
+        return { success: false, error: 'Unauthorized' }
+    }
+
+    const parsed = toggleFavoriteSchema.safeParse({ todoId, favorite })
+    if (!parsed.success) {
+        return {
+            success: false,
+            error: parsed.error.flatten().fieldErrors.todoId?.[0] ?? parsed.error.flatten().fieldErrors.favorite?.[0] ?? 'Invalid input'
+        }
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(parsed.data.todoId)) {
+        return { success: false, error: 'Invalid todo id' }
+    }
+
+    await connectDB()
+
+    const updatedTodo = await Todo.findOneAndUpdate(
+        {
+            _id: parsed.data.todoId,
+            userId: session.user.id,
+            deleted: false
+        },
+        {
+            $set: {
+                favorite: parsed.data.favorite
+            }
+        },
+        { new: true }
+    ).lean()
+
+    if (!updatedTodo) {
+        return { success: false, error: 'Todo not found' }
+    }
+
+    return {
+        success: true,
+        todo: {
+            _id: updatedTodo._id.toString(),
+            title: updatedTodo.title,
+            content: updatedTodo.content ?? '',
+            visibility: updatedTodo.visibility ?? 'private',
+            completed: updatedTodo.completed,
+            completionVersion: updatedTodo.completionVersion ?? 0,
+            favorite: Boolean(updatedTodo.favorite),
+            dueDate: updatedTodo.dueDate ? new Date(updatedTodo.dueDate).toISOString() : null,
+            userId: updatedTodo.userId?.toString(),
+            deleted: updatedTodo.deleted,
+            createdAt: updatedTodo.createdAt ? new Date(updatedTodo.createdAt).toISOString() : null,
+            updatedAt: updatedTodo.updatedAt ? new Date(updatedTodo.updatedAt).toISOString() : null
         }
     }
 }

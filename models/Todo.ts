@@ -25,6 +25,10 @@ const TodoSchema = new mongoose.Schema(
             type: Number,
             default: 0
         },
+        favorite: {
+            type: Boolean,
+            default: false
+        },
         dueDate: {
             type: Date,
             default: null

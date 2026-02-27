@@ -5,6 +5,7 @@ export type Todo = {
     visibility: 'public' | 'private'
     completed: boolean
     completionVersion?: number
+    favorite?: boolean
     dueDate?: Date | string | null
     userId?: string
     deleted?: boolean

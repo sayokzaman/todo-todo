@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
         filter.$or = [{ title: { $regex: query, $options: 'i' } }, { content: { $regex: query, $options: 'i' } }]
     }
 
-    const todos: TodoType[] = await Todo.find(filter).sort({ createdAt: -1 }).limit(SEARCH_LIMIT).lean()
+    const todos: TodoType[] = await Todo.find(filter).sort({ favorite: -1, createdAt: -1 }).limit(SEARCH_LIMIT).lean()
 
     const serializedTodos: TodoType[] = todos.map(todo => ({
         _id: todo._id.toString(),
@@ -76,6 +76,7 @@ export async function GET(request: NextRequest) {
         visibility: todo.visibility ?? 'private',
         completed: todo.completed,
         completionVersion: todo.completionVersion ?? 0,
+        favorite: Boolean(todo.favorite),
         dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
         userId: todo.userId?.toString(),
         deleted: todo.deleted,

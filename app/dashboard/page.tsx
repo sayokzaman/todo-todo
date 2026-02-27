@@ -18,7 +18,7 @@ export default async function DashboardPage() {
         userId: session.user.id,
         deleted: false
     })
-        .sort({ createdAt: -1 })
+        .sort({ favorite: -1, createdAt: -1 })
         .lean()
 
     const serializedTodos: TodoType[] = todos.map(todo => ({
@@ -28,6 +28,7 @@ export default async function DashboardPage() {
         visibility: todo.visibility ?? 'private',
         completed: todo.completed,
         completionVersion: todo.completionVersion ?? 0,
+        favorite: Boolean(todo.favorite),
         dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString() : null,
         userId: todo.userId?.toString(),
         deleted: todo.deleted,
