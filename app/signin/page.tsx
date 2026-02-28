@@ -19,13 +19,11 @@ export default async function SignInPage() {
 
             <div className='hidden lg:col-span-7 lg:flex lg:items-center z-10'>
                 <div className='w-full space-y-4 bg-background/20 px-16 py-24 backdrop-blur-sm'>
-                    <h1 className='text-balance text-5xl font-extrabold tracking-tight text-primary/90 font-mono'>
+                    <h1 className='text-balance text-6xl font-black tracking-tight text-primary/90 font-mono'>
                         Todo-<span className='text-blue-400'>Todo</span>
                     </h1>
 
-                    <h4 className='text-2xl text-gray-700 dark:text-gray-400'>
-                        Start organizing all your tasks in one place, quick and easy.
-                    </h4>
+                    <h4 className='text-2xl text-gray-700 dark:text-gray-400'>Start organizing all your tasks in one place, quick and easy.</h4>
                 </div>
             </div>
 

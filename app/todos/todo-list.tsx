@@ -209,9 +209,7 @@ export default function TodoList({ initialTodos, autoOpenCreate = false }: TodoL
                 <CreateTodoForm addOptimisticTodo={addOptimisticTodo} setTodos={setTodos} autoOpen={autoOpenCreate} />
             </div>
 
-            {displayedTodos.map(todo => (
-                <TodoItem key={todo._id} todo={todo} setDeleteModalData={setDeleteModalData} onTodoUpdated={updateTodo} />
-            ))}
+            {displayedTodos.length > 0 ? displayedTodos.map(todo => <TodoItem key={todo._id} todo={todo} setDeleteModalData={setDeleteModalData} onTodoUpdated={updateTodo} />) : <p className='text-center text-sm text-muted-foreground'>No todos found. Try adjusting your search or filters?</p>}
 
             <DeleteTodoModal modalData={deleteModalData} setModalData={setDeleteModalData} />
         </div>

@@ -13,13 +13,20 @@ import type { Todo as TodoType } from '@/types/todo'
 import type { User as UserType } from '@/types/user'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
-import { CalendarIcon, ChevronLeftIcon, NotebookPenIcon, UsersIcon } from 'lucide-react'
+import { CalendarIcon, ChevronLeftIcon, ExternalLink, NotebookPenIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import TodoItemReadonly from '@/app/todos/todo-item-readonly'
 import TodoList from '@/app/todos/todo-list'
 
 type PageProps = {
     params: Promise<{ id: string }>
+}
+
+type SocialUserPreview = {
+    _id: mongoose.Types.ObjectId | string
+    name?: string
+    email?: string
+    image?: string
 }
 
 export default async function UserShowPage({ params }: PageProps) {
@@ -74,6 +81,27 @@ export default async function UserShowPage({ params }: PageProps) {
     const joinedDate = user.createdAt ? format(new Date(user.createdAt), 'MMM dd, yyyy') : 'Unknown'
     const followersCount = Array.isArray(user.followers) ? user.followers.length : 0
     const followingCount = Array.isArray(user.following) ? user.following.length : 0
+    const followerIdStrings = Array.isArray(user.followers) ? user.followers.map(followerId => followerId.toString()) : []
+    const followingIdStrings = Array.isArray(user.following) ? user.following.map(followingId => followingId.toString()) : []
+
+    const [followerUsersRaw, followingUsersRaw] = await Promise.all([
+        followerIdStrings.length > 0
+            ? User.find({ _id: { $in: followerIdStrings } })
+                  .select('name email image')
+                  .lean<SocialUserPreview[]>()
+            : Promise.resolve([]),
+        followingIdStrings.length > 0
+            ? User.find({ _id: { $in: followingIdStrings } })
+                  .select('name email image')
+                  .lean<SocialUserPreview[]>()
+            : Promise.resolve([])
+    ])
+
+    const followerUsersById = new Map(followerUsersRaw.map(item => [item._id.toString(), item]))
+    const followingUsersById = new Map(followingUsersRaw.map(item => [item._id.toString(), item]))
+
+    const followerUsers = followerIdStrings.map(followerId => followerUsersById.get(followerId)).filter((item): item is SocialUserPreview => Boolean(item))
+    const followingUsers = followingIdStrings.map(followingId => followingUsersById.get(followingId)).filter((item): item is SocialUserPreview => Boolean(item))
 
     return (
         <div className='mx-auto max-w-5xl space-y-4'>
@@ -129,6 +157,70 @@ export default async function UserShowPage({ params }: PageProps) {
                     </div>
                 </CardContent>
             </Card>
+
+            <div className='grid gap-3 md:grid-cols-2'>
+                <Card>
+                    <CardContent className='space-y-2'>
+                        <h2 className='text-sm font-semibold'>
+                            Followers <Badge className='h-4 px-1'>{followersCount}</Badge>
+                        </h2>
+
+                        {followerUsers.length === 0 ? (
+                            <p className='text-sm text-muted-foreground'>No followers yet.</p>
+                        ) : (
+                            <div className='space-y-2'>
+                                {followerUsers.map(follower => {
+                                    const followerName = follower.name?.trim() || 'Unknown User'
+
+                                    return (
+                                        <Link key={follower._id.toString()} href={`/users/${follower._id.toString()}`} className='border rounded-md px-3 py-2 hover:bg-muted/50 transition-colors flex items-center gap-2 group'>
+                                            <Image src={follower.image ?? '/default-profile.png'} alt={followerName} width={32} height={32} className='h-8 w-8 rounded-full object-cover' />
+
+                                            <div>
+                                                <p className='text-sm font-medium capitalize truncate'>{followerName}</p>
+                                                <p className='text-xs text-muted-foreground truncate'>{follower.email ?? 'No email'}</p>
+                                            </div>
+
+                                            <ExternalLink className='h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-opacity opacity-0' />
+                                        </Link>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardContent className='space-y-2'>
+                        <h2 className='text-sm font-semibold'>
+                            Following <Badge className='h-4 px-1'>{followingCount}</Badge>
+                        </h2>
+
+                        {followingUsers.length === 0 ? (
+                            <p className='text-sm text-muted-foreground'>Not following anyone yet.</p>
+                        ) : (
+                            <div className='space-y-2'>
+                                {followingUsers.map(followingUser => {
+                                    const followingName = followingUser.name?.trim() || 'Unknown User'
+
+                                    return (
+                                        <Link key={followingUser._id.toString()} href={`/users/${followingUser._id.toString()}`} className='border rounded-md px-3 py-2 hover:bg-muted/50 transition-colors flex items-center gap-2 group'>
+                                            <Image src={followingUser.image ?? '/default-profile.png'} alt={followingName} width={32} height={32} className='h-8 w-8 rounded-full object-cover' />
+
+                                            <div>
+                                                <p className='text-sm font-medium capitalize truncate'>{followingName}</p>
+                                                <p className='text-xs text-muted-foreground truncate'>{followingUser.email ?? 'No email'}</p>
+                                            </div>
+
+                                            <ExternalLink className='h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-opacity opacity-0' />
+                                        </Link>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
 
             {id === session.user.id ? (
                 <>
