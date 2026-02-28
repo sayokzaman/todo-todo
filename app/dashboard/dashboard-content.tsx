@@ -6,22 +6,44 @@ import { format, isBefore, startOfDay } from 'date-fns'
 import type { Todo } from '@/types/todo'
 import { Calendar, CalendarDayButton } from '@/components/ui/calendar'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import TodoItemDashboard from './todo-item-dashboard'
 import { cn } from '@/lib/utils'
-import { ArrowRightIcon, CalendarClock, CheckCircle2, CircleDashed, Clock3, Globe2, Layers3, Lock, PlusCircleIcon, TriangleAlert } from 'lucide-react'
+import { ArrowRightIcon, CalendarClock, CalendarIcon, CheckCircle2, CircleDashed, Clock3, Globe2, Layers3, Lock, NotebookPenIcon, PlusCircleIcon, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import Image from 'next/image'
+
+type CommunityTodo = {
+    _id: string
+    userId: string
+    title: string
+    completed: boolean
+    createdAt?: string | null
+}
+
+type CommunityUser = {
+    userId: string
+    name: string
+    email: string
+    image?: string
+    todos: CommunityTodo[]
+}
 
 type DashboardContentProps = {
     todos: Todo[]
+    followingUsers: CommunityUser[]
+    followerUsers: CommunityUser[]
 }
 
 const dateKey = (date: Date) => format(date, 'yyyy-MM-dd')
 
-export default function DashboardContent({ todos }: DashboardContentProps) {
+export default function DashboardContent({ todos, followingUsers, followerUsers }: DashboardContentProps) {
     const [selectedDate, setSelectedDate] = useState<Date>(new Date())
     const [allTodos, setAllTodos] = useState<Todo[]>(todos)
+    const [selectedFollowingId, setSelectedFollowingId] = useState(followingUsers[0]?.userId ?? '')
+    const [selectedFollowerId, setSelectedFollowerId] = useState(followerUsers[0]?.userId ?? '')
 
     const activeTodos = useMemo(() => allTodos.filter(todo => !todo.deleted), [allTodos])
 
@@ -87,6 +109,10 @@ export default function DashboardContent({ todos }: DashboardContentProps) {
         }
     }, [activeTodos])
 
+    const selectedFollowingUser = useMemo(() => followingUsers.find(user => user.userId === selectedFollowingId) ?? followingUsers[0] ?? null, [followingUsers, selectedFollowingId])
+
+    const selectedFollowerUser = useMemo(() => followerUsers.find(user => user.userId === selectedFollowerId) ?? followerUsers[0] ?? null, [followerUsers, selectedFollowerId])
+
     const DayWithTodoCount = ({ day, modifiers, className, children, ...props }: React.ComponentProps<typeof DayButton>) => {
         const count = todoCountByDate.get(dateKey(day.date)) ?? 0
 
@@ -122,11 +148,11 @@ export default function DashboardContent({ todos }: DashboardContentProps) {
     }
 
     return (
-        <div>
+        <div className='flex flex-col gap-6'>
             <Card>
                 <div className='border-b pb-4 flex flex-col gap-3 justify-center items-center text-center'>
                     <CardContent>
-                        <CardTitle className=''>Quick Overview</CardTitle>
+                        <CardTitle className=''>Quick Todo Overview</CardTitle>
                     </CardContent>
 
                     <CardContent className='flex flex-wrap gap-2 items-center justify-center'>
@@ -221,6 +247,196 @@ export default function DashboardContent({ todos }: DashboardContentProps) {
                         </div>
                     </div>
                 </div>
+            </Card>
+
+            <Card>
+                <CardHeader className='flex items-center justify-between'>
+                    <CardTitle>Community</CardTitle>
+
+                    <Link href='/users'>
+                        <Button variant='outline' size='sm'>
+                            Explore All Users
+                            <ArrowRightIcon className='h-4 w-4' />
+                        </Button>
+                    </Link>
+                </CardHeader>
+
+                <CardContent className='space-y-4 border-t'>
+                    <Tabs defaultValue='following' className='pt-4'>
+                        <TabsList className='grid w-full grid-cols-2'>
+                            <TabsTrigger value='following'>Following</TabsTrigger>
+                            <TabsTrigger value='followers'>Followers</TabsTrigger>
+                        </TabsList>
+
+                        <TabsContent value='following' className='flex flex-col md:flex-row gap-4 pt-4'>
+                            <div className='md:w-5/12'>
+                                <CardTitle className='text-base'>People You Follow</CardTitle>
+                                <CardDescription>Select a user to view their public todos.</CardDescription>
+
+                                <div className='pt-4'>
+                                    {followingUsers.length === 0 ? (
+                                        <div className='w-full border rounded-md p-4 border-dashed'>
+                                            <p className='text-sm text-muted-foreground'>You are not following anyone yet.</p>
+                                        </div>
+                                    ) : (
+                                        <div className='space-y-2'>
+                                            {followingUsers.map(user => (
+                                                <button
+                                                    key={user.userId}
+                                                    type='button'
+                                                    onClick={() => setSelectedFollowingId(user.userId)}
+                                                    className={cn('w-full text-left border rounded-md px-3 py-2 transition-colors', selectedFollowingUser?.userId === user.userId ? 'bg-muted border-primary/40' : 'hover:bg-muted/50')}
+                                                >
+                                                    <div className='flex items-center gap-3'>
+                                                        <Image src={user.image ?? '/default-profile.png'} alt={user.name} width={32} height={32} className='h-8 w-8 rounded-full object-cover' />
+
+                                                        <div className='flex-1'>
+                                                            <p className='text-sm font-medium capitalize truncate'>{user.name}</p>
+
+                                                            <p className='text-xs text-muted-foreground truncate'>{user.email}</p>
+                                                        </div>
+
+                                                        <Badge className='gap-1 text-[10px] tracking-wider flex items-center font-semibold h-fit'>
+                                                            <NotebookPenIcon className='h-3 w-3' />
+                                                            Todos: <span>{user.todos.length}</span>
+                                                        </Badge>
+                                                    </div>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className='md:w-7/12'>
+                                <Card className='gap-4 py-4'>
+                                    <CardHeader>
+                                        <CardTitle className='text-base'>{selectedFollowingUser ? `${selectedFollowingUser.name}'s Public Todos` : 'Public Todos'}</CardTitle>
+
+                                        <CardDescription>{selectedFollowingUser ? `Showing public todos for ${selectedFollowingUser.name}.` : 'Select a user to see their public todos.'}</CardDescription>
+                                    </CardHeader>
+
+                                    <CardContent className='border-t pt-3'>
+                                        {!selectedFollowingUser || selectedFollowingUser.todos.length === 0 ? (
+                                            <p className='text-sm text-muted-foreground text-center'>No todos to show.</p>
+                                        ) : (
+                                            <div className='flex flex-col gap-2'>
+                                                {selectedFollowingUser.todos.slice(0, 8).map((todo, index) => (
+                                                    <Card key={index} className='gap-2 py-2 rounded-sm w-full bg-background/50 border-border/70'>
+                                                        <CardContent className='px-3 flex justify-between items-center'>
+                                                            <div className='flex items-center gap-2 justify-start'>
+                                                                <input type='checkbox' className='h-4 w-4 rounded-full border-2 border-primary accent-primary cursor-pointer transition-transform active:scale-90 disabled:cursor-not-allowed disabled:opacity-50' checked={todo.completed} readOnly />
+
+                                                                <span className={cn('text-sm', todo.completed ? 'line-through' : '')}>{todo.title}</span>
+                                                            </div>
+
+                                                            <div className='flex gap-2 items-center'>
+                                                                <Badge variant='outline' className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
+                                                                    <CalendarIcon className='h-3 w-3' />
+                                                                    {todo.createdAt ? format(new Date(todo.createdAt), 'h:mm a, MMM dd') : 'Recent'}
+                                                                </Badge>
+
+                                                                {todo.completed && (
+                                                                    <Badge className='bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 gap-1'>
+                                                                        <CheckCircle2 className='h-3 w-3' /> Done
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+                                                        </CardContent>
+                                                    </Card>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        </TabsContent>
+
+                        <TabsContent value='followers' className='flex flex-col md:flex-row gap-4 pt-4'>
+                            <div className='md:w-5/12'>
+                                <CardTitle className='text-base'>Your Followers</CardTitle>
+                                <CardDescription>Select a user to view their public todos.</CardDescription>
+
+                                <div className='pt-4'>
+                                    {followerUsers.length === 0 ? (
+                                        <div className='w-full border rounded-md p-4 border-dashed'>
+                                            <p className='text-sm text-muted-foreground'>No followers yet.</p>
+                                        </div>
+                                    ) : (
+                                        <div className='space-y-2'>
+                                            {followerUsers.map(user => (
+                                                <button
+                                                    key={user.userId}
+                                                    type='button'
+                                                    onClick={() => setSelectedFollowerId(user.userId)}
+                                                    className={cn('w-full text-left border rounded-md px-3 py-2 transition-colors', selectedFollowerUser?.userId === user.userId ? 'bg-muted border-primary/40' : 'hover:bg-muted/50')}
+                                                >
+                                                    <div className='flex items-center gap-3'>
+                                                        <Image src={user.image ?? '/default-profile.png'} alt={user.name} width={32} height={32} className='h-8 w-8 rounded-full object-cover' />
+
+                                                        <div className='flex-1'>
+                                                            <p className='text-sm font-medium capitalize truncate'>{user.name}</p>
+
+                                                            <p className='text-xs text-muted-foreground truncate'>{user.email}</p>
+                                                        </div>
+
+                                                        <Badge className='gap-1 text-[10px] tracking-wider flex items-center font-semibold h-fit'>
+                                                            <NotebookPenIcon className='h-3 w-3' />
+                                                            Todos: <span>{user.todos.length}</span>
+                                                        </Badge>
+                                                    </div>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className='md:w-7/12'>
+                                <Card className='gap-4 py-4'>
+                                    <CardHeader>
+                                        <CardTitle className='text-base'>{selectedFollowerUser ? `${selectedFollowerUser.name}'s Public Todos` : 'Public Todos'}</CardTitle>
+
+                                        <CardDescription>{selectedFollowerUser ? `Showing public todos for ${selectedFollowerUser.name}.` : 'Select a user to see their public todos.'}</CardDescription>
+                                    </CardHeader>
+
+                                    <CardContent className='border-t pt-3'>
+                                        {!selectedFollowerUser || selectedFollowerUser.todos.length === 0 ? (
+                                            <p className='text-sm text-muted-foreground text-center'>No todos to show.</p>
+                                        ) : (
+                                            <div className='flex flex-col gap-2'>
+                                                {selectedFollowerUser.todos.slice(0, 8).map((todo, index) => (
+                                                    <Card key={index} className='gap-2 py-2 rounded-sm w-full bg-background/50 border-border/70'>
+                                                        <CardContent className='px-3 flex justify-between items-center'>
+                                                            <div className='flex items-center gap-2 justify-start'>
+                                                                <input type='checkbox' className='h-4 w-4 rounded-full border-2 border-primary accent-primary cursor-pointer transition-transform active:scale-90 disabled:cursor-not-allowed disabled:opacity-50' checked={todo.completed} readOnly />
+
+                                                                <span className={cn('text-sm', todo.completed ? 'line-through' : '')}>{todo.title}</span>
+                                                            </div>
+
+                                                            <div className='flex gap-2 items-center'>
+                                                                <Badge variant='outline' className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
+                                                                    <CalendarIcon className='h-3 w-3' />
+                                                                    {todo.createdAt ? format(new Date(todo.createdAt), 'h:mm a, MMM dd') : 'Recent'}
+                                                                </Badge>
+
+                                                                {todo.completed && (
+                                                                    <Badge className='bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 gap-1'>
+                                                                        <CheckCircle2 className='h-3 w-3' /> Done
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+                                                        </CardContent>
+                                                    </Card>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
             </Card>
         </div>
     )

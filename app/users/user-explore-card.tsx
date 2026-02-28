@@ -110,6 +110,7 @@ export default function UserExploreCard({ userId, displayName, fallbackInitial, 
                                     <CardContent className='px-3 flex justify-between items-center'>
                                         <div className='flex items-center gap-2 justify-start'>
                                             <input type='checkbox' className='h-4 w-4 rounded-full border-2 border-primary accent-primary cursor-pointer transition-transform active:scale-90 disabled:cursor-not-allowed disabled:opacity-50' checked={todo.completed} readOnly />
+
                                             <span className={cn('text-sm', todo.completed ? 'line-through' : '')}>{todo.title}</span>
                                         </div>
 
