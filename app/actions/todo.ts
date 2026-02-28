@@ -30,6 +30,18 @@ const toggleFavoriteSchema = z.object({
     favorite: z.boolean()
 })
 
+const updateTodoSchema = z.object({
+    todoId: z.string().trim().min(1, 'Todo id is required'),
+    title: z.string().trim().min(1, 'Title is required'),
+    content: z.string().trim().min(1, 'Content is required'),
+    visibility: z.enum(['private', 'public']),
+    dueDate: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'Due date must be in YYYY-MM-DD format')
+        .nullable()
+        .optional()
+})
+
 export async function createTodo(_: Request | null, formData: FormData) {
     const session = await getServerSession(authOptions)
     if (!session) {
@@ -253,6 +265,123 @@ export async function updateTodoFavorite(todoId: string, favorite: boolean) {
                     field: 'favorite',
                     previous: Boolean(previousTodo?.favorite),
                     next: parsed.data.favorite
+                }
+            ]
+        }
+    })
+
+    return {
+        success: true,
+        todo: {
+            _id: updatedTodo._id.toString(),
+            title: updatedTodo.title,
+            content: updatedTodo.content ?? '',
+            visibility: updatedTodo.visibility ?? 'private',
+            completed: updatedTodo.completed,
+            completionVersion: updatedTodo.completionVersion ?? 0,
+            favorite: Boolean(updatedTodo.favorite),
+            dueDate: updatedTodo.dueDate ? new Date(updatedTodo.dueDate).toISOString() : null,
+            userId: updatedTodo.userId?.toString(),
+            deleted: updatedTodo.deleted,
+            createdAt: updatedTodo.createdAt ? new Date(updatedTodo.createdAt).toISOString() : null,
+            updatedAt: updatedTodo.updatedAt ? new Date(updatedTodo.updatedAt).toISOString() : null
+        }
+    }
+}
+
+export async function updateTodoDetails(input: { todoId: string; title: string; content: string; visibility: 'private' | 'public'; dueDate?: string | null }) {
+    const session = await getServerSession(authOptions)
+    if (!session) {
+        return { success: false, error: 'Unauthorized' }
+    }
+
+    const parsed = updateTodoSchema.safeParse(input)
+    if (!parsed.success) {
+        return {
+            success: false,
+            error: parsed.error.flatten().fieldErrors.todoId?.[0] ?? parsed.error.flatten().fieldErrors.title?.[0] ?? parsed.error.flatten().fieldErrors.content?.[0] ?? parsed.error.flatten().fieldErrors.visibility?.[0] ?? parsed.error.flatten().fieldErrors.dueDate?.[0] ?? 'Invalid input'
+        }
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(parsed.data.todoId)) {
+        return { success: false, error: 'Invalid todo id' }
+    }
+
+    await connectDB()
+
+    const existingTodo = await Todo.findOne({
+        _id: parsed.data.todoId,
+        userId: session.user.id
+    })
+        .select('title content visibility dueDate completed deleted')
+        .lean<{
+            title: string
+            content?: string
+            visibility?: 'private' | 'public'
+            dueDate?: Date | string | null
+            completed?: boolean
+            deleted?: boolean
+        } | null>()
+
+    if (!existingTodo) {
+        return { success: false, error: 'Todo not found' }
+    }
+
+    if (existingTodo.deleted || existingTodo.completed) {
+        return { success: false, error: 'Completed or deleted todos cannot be updated' }
+    }
+
+    const dueDate = parsed.data.dueDate ? new Date(`${parsed.data.dueDate}T00:00:00.000Z`) : null
+
+    const updatedTodo = await Todo.findOneAndUpdate(
+        {
+            _id: parsed.data.todoId,
+            userId: session.user.id,
+            deleted: false,
+            completed: false
+        },
+        {
+            $set: {
+                title: parsed.data.title,
+                content: parsed.data.content,
+                visibility: parsed.data.visibility,
+                dueDate
+            }
+        },
+        { new: true }
+    ).lean()
+
+    if (!updatedTodo) {
+        return { success: false, error: 'Completed or deleted todos cannot be updated' }
+    }
+
+    await logActivity({
+        userId: session.user.id,
+        action: 'Updated',
+        tone: 'positive',
+        entityType: 'todo',
+        entityId: updatedTodo._id.toString(),
+        metadata: {
+            changes: [
+                {
+                    field: 'title',
+                    previous: existingTodo.title,
+                    next: parsed.data.title
+                },
+                {
+                    field: 'content',
+                    previous: existingTodo.content ?? '',
+                    next: parsed.data.content
+                },
+                {
+                    field: 'visibility',
+                    previous: existingTodo.visibility ?? 'private',
+                    next: parsed.data.visibility
+                },
+                {
+                    field: 'dueDate',
+                    previous: existingTodo.dueDate ? new Date(existingTodo.dueDate).toISOString() : null,
+                    next: dueDate ? dueDate.toISOString() : null
                 }
             ]
         }

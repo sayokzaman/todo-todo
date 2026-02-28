@@ -264,8 +264,12 @@ export default function DashboardContent({ todos, followingUsers, followerUsers 
                 <CardContent className='space-y-4 border-t'>
                     <Tabs defaultValue='following' className='pt-4'>
                         <TabsList className='grid w-full grid-cols-2'>
-                            <TabsTrigger value='following'>Following</TabsTrigger>
-                            <TabsTrigger value='followers'>Followers</TabsTrigger>
+                            <TabsTrigger value='following' className='cursor-pointer'>
+                                Following
+                            </TabsTrigger>
+                            <TabsTrigger value='followers' className='cursor-pointer'>
+                                Followers
+                            </TabsTrigger>
                         </TabsList>
 
                         <TabsContent value='following' className='flex flex-col md:flex-row gap-4 pt-4'>
