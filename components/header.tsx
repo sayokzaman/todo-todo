@@ -3,8 +3,13 @@ import { ModeToggle } from '@/components/mode-toggle'
 import UserMenu from '@/components/user-menu'
 import HeaderNav from '@/components/header-nav'
 import ActivityLogSheet from '@/components/activity-log-sheet'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { Button } from '@/components/ui/button'
 
-export default function Header() {
+export default async function Header() {
+    const session = await getServerSession(authOptions)
+
     return (
         <header className='fixed inset-x-0 top-0 z-50 border-b bg-muted/50 backdrop-blur-lg'>
             <div className='mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4'>
@@ -12,14 +17,25 @@ export default function Header() {
                     <p className='text-xl font-bold'>My Todo App</p>
                 </Link>
 
-                <HeaderNav />
+                {session ? <HeaderNav /> : <div />}
 
                 <div className='flex items-center gap-2'>
-                    <ActivityLogSheet />
+                    {session ? <ActivityLogSheet /> : null}
 
                     <ModeToggle />
 
-                    <UserMenu />
+                    {session ? (
+                        <UserMenu />
+                    ) : (
+                        <>
+                            <Button variant='outline' asChild>
+                                <Link href='/signin'>Sign in</Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href='/signup'>Sign up</Link>
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
         </header>

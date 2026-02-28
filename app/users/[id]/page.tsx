@@ -16,6 +16,7 @@ import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { CalendarIcon, ChevronLeftIcon, NotebookPenIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import TodoItemReadonly from '@/app/todos/todo-item-readonly'
+import TodoList from '@/app/todos/todo-list'
 
 type PageProps = {
     params: Promise<{ id: string }>
@@ -42,15 +43,23 @@ export default async function UserShowPage({ params }: PageProps) {
         notFound()
     }
 
-    const publicTodos = (await Todo.find({
-        userId: id,
-        visibility: 'public',
-        deleted: { $ne: true }
-    })
-        .sort({ favorite: -1, createdAt: -1 })
-        .lean()) as TodoType[]
+    const todos =
+        id === session.user.id
+            ? ((await Todo.find({
+                  userId: id,
+                  deleted: { $ne: true }
+              })
+                  .sort({ favorite: -1, createdAt: -1 })
+                  .lean()) as TodoType[])
+            : ((await Todo.find({
+                  userId: id,
+                  visibility: 'public',
+                  deleted: { $ne: true }
+              })
+                  .sort({ favorite: -1, createdAt: -1 })
+                  .lean()) as TodoType[])
 
-    const serializedPublicTodos: TodoType[] = publicTodos.map(todo => ({
+    const serializedTodos: TodoType[] = todos.map(todo => ({
         ...todo,
         _id: todo._id.toString(),
         userId: todo.userId?.toString(),
@@ -103,7 +112,7 @@ export default async function UserShowPage({ params }: PageProps) {
 
                                 <Badge className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
                                     <NotebookPenIcon className='h-3 w-3' />
-                                    Public Todos: <span>{serializedPublicTodos.length}</span>
+                                    Public Todos: <span>{serializedTodos.length}</span>
                                 </Badge>
 
                                 <Badge variant='outline' className='gap-1 text-[10px] tracking-wider flex items-center font-semibold'>
@@ -121,11 +130,18 @@ export default async function UserShowPage({ params }: PageProps) {
                 </CardContent>
             </Card>
 
-            <section className='space-y-3'>
-                <h2 className='text-lg font-semibold'>Public Todos</h2>
+            {id === session.user.id ? (
+                <>
+                    <h2 className='text-lg font-semibold'>My Todos</h2>
+                    <TodoList initialTodos={serializedTodos} />
+                </>
+            ) : (
+                <section className='space-y-3'>
+                    <h2 className='text-lg font-semibold'>Public Todos</h2>
 
-                {serializedPublicTodos.length === 0 ? <p className='text-sm text-muted-foreground'>This user has no public todos yet.</p> : serializedPublicTodos.map(todo => <TodoItemReadonly key={todo._id} todo={todo} />)}
-            </section>
+                    {serializedTodos.length === 0 ? <p className='text-sm text-muted-foreground'>This user has no public todos yet.</p> : serializedTodos.map(todo => <TodoItemReadonly key={todo._id} todo={todo} />)}
+                </section>
+            )}
         </div>
     )
 }

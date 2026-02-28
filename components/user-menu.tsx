@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { authOptions } from '@/lib/auth'
-import { LogOut, SmileIcon } from 'lucide-react'
+import { SmileIcon } from 'lucide-react'
+import SignOutButton from '@/components/auth/sign-out-button'
 import { getServerSession } from 'next-auth'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -31,12 +32,7 @@ const UserMenu = async () => {
                         </Button>
                     </Link>
 
-                    <Link href='/api/auth/signout?callbackUrl=/'>
-                        <Button variant='ghost' className='w-full justify-start px-2'>
-                            <LogOut className='h-4 w-4' />
-                            Sign out
-                        </Button>
-                    </Link>
+                    <SignOutButton />
                 </div>
             </PopoverContent>
         </Popover>

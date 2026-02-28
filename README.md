@@ -1,4 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+This is a Next.js todo app with NextAuth authentication and OAuth sign-in/sign-up pages built with shadcn UI blocks.
+
+## Authentication setup
+
+Create a `.env.local` file:
+
+```bash
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-long-random-secret
+
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+
+# GitHub OAuth (optional)
+GITHUB_ID=...
+GITHUB_SECRET=...
+
+# MongoDB
+MONGODB_URI=...
+```
+
+OAuth callback URLs:
+
+- Google: `http://localhost:3000/api/auth/callback/google`
+- GitHub: `http://localhost:3000/api/auth/callback/github`
+
+At least one OAuth provider must be configured to sign in.
 
 ## Getting Started
 

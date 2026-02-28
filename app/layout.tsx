@@ -5,6 +5,7 @@ import Header from '@/components/header'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import MainShell from '@/components/main-shell'
 
 const geistSans = Geist({
     variable: '--font-geist-sans',
@@ -32,7 +33,7 @@ export default function RootLayout({
                 <ThemeProvider attribute='class' defaultTheme='system' enableSystem disableTransitionOnChange>
                     <TooltipProvider>
                         <Header />
-                        <main className='mx-auto w-full max-w-5xl px-4 pt-20 pb-8'>{children}</main>
+                        <MainShell>{children}</MainShell>
                         <Toaster />
                     </TooltipProvider>
                 </ThemeProvider>
